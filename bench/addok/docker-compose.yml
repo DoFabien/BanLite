@@ -1,0 +1,27 @@
+# Installation officielle de référence (addok-docker de la BAN). Données :
+# ADDOK_DATA, par défaut le bundle France pré-construit (data/addok/addok-data) ;
+# ADDOK_DATA=../../data/addok-import/out sert l'index construit par import.sh. Seuls changent le
+# nombre de workers (ADDOK_WORKERS, 12 par défaut ici) et l'absence de journal
+# de requêtes, qui fausseraient les mesures de débit.
+services:
+  addok:
+    image: etalab/addok
+    ports:
+      - "127.0.0.1:7878:7878"
+    volumes:
+      - ./addok.conf:/etc/addok/addok.conf
+      - ${ADDOK_DATA:-../../data/addok/addok-data}/addok.db:/data/addok.db
+    depends_on:
+      - addok-redis
+    links:
+      - addok-redis:redis
+    environment:
+      WORKERS: ${ADDOK_WORKERS:-12}
+      WORKER_TIMEOUT: 30
+  addok-redis:
+    image: etalab/addok-redis
+    volumes:
+      - ${ADDOK_DATA:-../../data/addok/addok-data}/dump.rdb:/data/dump.rdb
+# Note : addok.conf est la copie exacte de celui du bundle, plus un saut de
+# ligne final. Sans lui, l'image y concatène sa configuration sur la même
+# ligne et tous les workers échouent (« invalid syntax »).

@@ -1,0 +1,40 @@
+# docker compose up -d : télécharge la BAN au premier démarrage (France
+# entière : ≈ 1 Go, 3,3 Go de mémoire en pointe pendant la construction),
+# puis sert l'API sur http://127.0.0.1:7979. Avec BAN_PREBUILT=1 : l'index
+# déjà construit (≈ 260 Mo), sans construction.
+services:
+  banlite:
+    build: .
+    image: banlite
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${BAN_PORT:-7979}:7979"
+    environment:
+      # Départements seulement, par exemple "46,2A" (France entière par défaut).
+      BAN_AREAS: ${BAN_AREAS:-france}
+      # 1 : prend l'index déjà construit de la France entière, publié chaque
+      # semaine, au lieu de télécharger la BAN et de le construire.
+      BAN_PREBUILT: ${BAN_PREBUILT:-0}
+      # 1 : cherche une nouvelle version de la BAN à chaque démarrage.
+      BAN_UPDATE_ON_START: ${BAN_UPDATE_ON_START:-0}
+      # Cherche une nouvelle version de la BAN tous les N jours, et sert le
+      # nouvel index sans interruption (0 : jamais ; 3,7 Go de mémoire en
+      # pointe pendant une reconstruction de la France entière).
+      BAN_UPDATE_EVERY_DAYS: ${BAN_UPDATE_EVERY_DAYS:-0}
+      # Libère la mémoire de l'index après N heures sans requête ; la requête
+      # suivante le rouvre (≈ 0,1 s). 0 : jamais.
+      BAN_SLEEP_AFTER_HOURS: ${BAN_SLEEP_AFTER_HOURS:-0}
+      # 1 : tient aussi l'historique des adresses disparues, pour les trouver
+      # au géocodage direct. La première fois, toutes les publications de la
+      # BAN depuis 2019 sont téléchargées une à une avant que l'API réponde :
+      # ≈ 138 Go et 6 heures pour la France entière (voir docs/HISTORIQUE.md).
+      # Avec BAN_PREBUILT=1, rien de cela : l'index publié les contient.
+      BAN_HISTORY: ${BAN_HISTORY:-0}
+      # Les autres variables (BAN_WITH_IDS…) sont décrites dans docs/DOCKER.md.
+    volumes:
+      # Volume nommé, ou dossier de l'hôte (./data:/data par exemple, qui doit
+      # appartenir à l'utilisateur 10001 de l'image : voir docs/DOCKER.md).
+      - ban-data:/data
+
+volumes:
+  ban-data:

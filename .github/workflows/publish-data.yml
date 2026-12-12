@@ -1,0 +1,37 @@
+name: Données publiées
+
+# Construit les index de la France entière avec la BAN du jour, prolonge
+# l'historique des adresses disparues, et publie le tout dans la release
+# « data » : ce que télécharge `banlite update --prebuilt`.
+# Voir .github/scripts/publish-data.sh.
+
+on:
+  schedule:
+    # Le jeudi matin : la BAN archive une publication chaque mercredi.
+    - cron: "17 4 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-data
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  publish:
+    name: Index et historique
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked --bin banlite
+      - run: .github/scripts/publish-data.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WORK: ${{ runner.temp }}/publish-data

@@ -1,0 +1,4 @@
+# Lignes longues et constructions courtes gardées sur une ligne : le style
+# du code. `cargo fmt` l'applique, `cargo fmt --check` le vérifie.
+max_width = 160
+use_small_heuristics = "Max"

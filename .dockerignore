@@ -1,0 +1,6 @@
+# Le contexte de construction n'a besoin que de Cargo.*, src/ et docker/.
+*
+!Cargo.toml
+!Cargo.lock
+!src/
+!docker/
