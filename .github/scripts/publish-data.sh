@@ -25,8 +25,8 @@
 #   WORK       dossier de travail (publish-data) : ≈ 6 Go ; gardé, il évite
 #              de retélécharger la BAN et l'historique la fois suivante
 #   VARIANTS   index à publier ("france france-history") ; france-with-ids,
-#              avec les identifiants BAN, n'en est pas : 710 Mo pour peu
-#              d'usages
+#              avec les identifiants BAN, n'en est pas : 710 Mo une fois
+#              compressé, pour peu d'usages
 #   TAG        tag de la release (data) ; le dépôt est celui de gh (GH_REPO)
 #   DRY_RUN=1  prépare les fichiers dans WORK/assets sans rien publier
 set -euo pipefail

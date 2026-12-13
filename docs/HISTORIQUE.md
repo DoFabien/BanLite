@@ -9,23 +9,42 @@ archivées de la BAN (une par mois depuis juillet 2019, une par semaine
 depuis 2024) et les ajoute à l'index. Il fait de même pour les lieux-dits,
 que la BAN retire d'une commune quand celle-ci publie ses propres adresses.
 
-Pour la France entière : 7,4 millions d'adresses disparues, 256 000
-lieux-dits et les anciens noms de 250 000 voies. Les gains mesurés sont
-dans [BENCHMARK.md](BENCHMARK.md#avec-lhistorique-des-adresses).
+Pour la France entière, 7,4 millions d'adresses et 256 000 lieux-dits ont
+disparu depuis 2019. 4,7 millions d'adresses et 178 000 lieux-dits
+retournent dans l'index, et 250 000 voies actuelles retrouvent leur ancien
+nom ([ce qui est indexé](#fonctionnement)). Les gains mesurés sont dans
+[BENCHMARK.md](BENCHMARK.md#avec-lhistorique-des-adresses).
 
 ## Mise en place
+
+Le plus court, pour la France entière : l'index déjà construit, adresses
+disparues comprises (≈ 360 Mo à télécharger, rien à construire, voir
+[UTILISATION.md](UTILISATION.md#prendre-lindex-déjà-construit)).
+
+```bash
+banlite update -o data/france.bin --prebuilt --history
+```
+
+Avec Docker : `BAN_PREBUILT=1 BAN_HISTORY=1 docker compose up -d` (voir
+[DOCKER.md](DOCKER.md#historique-des-adresses)).
+
+Pour tenir l'historique soi-même (des départements, les identifiants BAN,
+un miroir) :
 
 ```bash
 # Tient l'historique à jour (data/historique) et l'indexe avec la BAN du jour
 banlite update -o data/france.bin --history
 ```
 
-Avec Docker : `BAN_HISTORY=1` (voir [DOCKER.md](DOCKER.md#historique-des-adresses)).
+La première fois, toutes les publications archivées sont parcourues :
+voir [ce que ça coûte](#ce-que-ça-coûte), et comment
+[partir de l'historique publié](#sans-le-premier-parcours).
 
 En deux temps, l'historique puis l'index :
 
 ```bash
 banlite history
+banlite download
 banlite build -o data/france.bin data/ban/adresses-france.csv.gz \
     data/ban/lieux-dits-beta-france.csv.gz data/ban/communes.json \
     data/historique/historique.csv.gz data/historique/lieux-dits/historique.csv.gz
@@ -54,19 +73,12 @@ l'archive (fichier absent, illisible ou tronqué) est écartée.
 
 Pour la France entière, l'index et l'historique sont
 [publiés chaque semaine](https://github.com/DoFabien/banlite/releases/tag/data)
-avec BanLite.
+avec BanLite. L'index se prend avec `--prebuilt --history`
+([mise en place](#mise-en-place)).
 
-L'index, adresses disparues comprises (≈ 360 Mo à télécharger, rien
-à construire, voir
-[UTILISATION.md](UTILISATION.md#prendre-lindex-déjà-construit)) :
-
-```bash
-banlite update -o data/france.bin --prebuilt --history
-```
-
-Ou le dossier de l'historique (≈ 1,3 Go, dernière publication de la BAN
-comprise), pour le tenir soi-même à partir de là et construire son propre
-index, avec `--with-ids` par exemple :
+Le dossier de l'historique (≈ 1,3 Go, dernière publication de la BAN
+comprise) sert à le tenir soi-même à partir de là et à construire son
+propre index, avec `--with-ids` par exemple :
 
 ```bash
 mkdir -p data

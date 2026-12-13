@@ -1,5 +1,7 @@
 # Docker
 
+Depuis une copie du dépôt :
+
 ```bash
 docker compose up -d
 docker compose logs -f    # prêt à « à l'écoute sur http://0.0.0.0:7979 »
@@ -81,7 +83,9 @@ l'indexe, à la construction comme à chaque mise à jour.
 
 Le premier démarrage télécharge alors toutes les publications de la BAN
 depuis 2019 avant de servir l'API. Pour la France entière : ≈ 138 Go et
-6 heures, pendant lesquelles le conteneur n'est pas encore `healthy`. Un
+6 heures. Pendant ce temps, `docker ps` montre le conteneur `starting`,
+puis `unhealthy` au bout d'une demi-heure, délai de grâce de la sonde :
+c'est attendu, et il devient `healthy` dès que l'API répond. Un
 redémarrage reprend où il en était. L'index pèse 662 Mo au lieu de 444, et
 sa construction demande 5,1 Go de mémoire en pointe au lieu de 3,3.
 
@@ -94,7 +98,9 @@ Pour tenir l'historique soi-même sans retarder le service :
 
 1. démarrez sans `BAN_HISTORY` ;
 2. lancez `docker compose exec banlite banlite history` à côté du service ;
-3. redémarrez avec `BAN_HISTORY=1` et `BAN_UPDATE_ON_START=1`.
+3. relancez le conteneur avec les deux variables :
+   `BAN_HISTORY=1 BAN_UPDATE_ON_START=1 docker compose up -d`
+   (`docker compose restart` ne relit pas les variables).
 
 ## Données sur l'hôte
 
@@ -133,6 +139,18 @@ docker run --rm -v ban-data:/data banlite search /data/index.bin "8 bd du port a
 Elles se donnent dans `environment:` de `docker-compose.yml`, ou par
 `docker run -e`. Un booléen vaut `1`, `true`, `yes` ou `on` (ou `0`, `false`,
 `no`, `off`) ; toute autre valeur arrête le conteneur avec un message.
+
+`docker-compose.yml` relaie sept d'entre elles depuis la ligne de commande,
+ou depuis un fichier `.env` posé à côté de lui : `BAN_AREAS`,
+`BAN_PREBUILT`, `BAN_HISTORY`, `BAN_UPDATE_ON_START`,
+`BAN_UPDATE_EVERY_DAYS`, `BAN_SLEEP_AFTER_HOURS` et `BAN_PORT`.
+
+```bash
+BAN_PREBUILT=1 BAN_UPDATE_EVERY_DAYS=7 docker compose up -d
+```
+
+Les autres (`BAN_WITH_IDS`, `BAN_THREADS`…) n'ont d'effet qu'ajoutées sous
+`environment:`.
 
 ### Service
 

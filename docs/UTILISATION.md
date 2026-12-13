@@ -25,7 +25,8 @@ cargo build --release      # produit target/release/banlite
 cargo install --path .     # ou l'installe dans ~/.cargo/bin
 ```
 
-Rust 1.88 ou plus récent. Les exemples supposent `banlite` dans le `PATH`.
+Rust 1.88 ou plus récent. BanLite est développé et testé sous Linux. Les
+exemples supposent `banlite` dans le `PATH`.
 Avec Docker, rien à installer : voir [DOCKER.md](DOCKER.md).
 
 ## Construire l'index
@@ -113,7 +114,9 @@ banlite reverse data/france.bin --lat 48.8606 --lon 2.3580
 ```
 
 `search` accepte un point de référence (`--lat`, `--lon`), des filtres
-(`--type`, `--postcode`, `--citycode`), `--limit` et `--autocomplete`.
+(`--type`, `--postcode`, `--citycode`), `--limit`, `--history` et
+`--autocomplete`. Sans `--autocomplete`, le dernier mot n'est pas complété :
+c'est l'inverse de `/search`, qui le complète par défaut.
 
 ## Servir l'API HTTP
 
@@ -144,19 +147,22 @@ s'en sert par les variables `BAN_UPDATE_EVERY_DAYS` et
 
 ## Options de téléchargement
 
-Elles valent pour `download`, `check` et `update`. Chacune a sa variable
+Elles valent pour `download`, `check` et `update`, et pour les mises à
+jour de `serve --update-every-days`. Chacune a sa variable
 d'environnement ; un booléen vaut `1`, `true`, `yes` ou `on` (ou `0`,
-`false`, `no`, `off`), toute autre valeur étant refusée. `--history` ne
-vaut que pour `check` et `update` : `download` ne prend pas les
-publications archivées.
+`false`, `no`, `off`), toute autre valeur étant refusée. `download` et
+`update` ont aussi `--force` : tout est retéléchargé, et l'index
+reconstruit.
 
 | Option | Variable | Effet |
 |---|---|---|
 | `--area 46,2A` | `BAN_AREAS` | Départements à prendre, au lieu de la France entière. |
-| `--with-ids` | `BAN_WITH_IDS` | Prend les CSV avec identifiants (`csv-with-ids/`), pour la propriété `banId`. Fichiers deux fois plus gros, index de 902 Mo au lieu de 444, construction en 50 s au lieu de 33 s. |
+| `--with-ids` | `BAN_WITH_IDS` | Prend les CSV avec identifiants (`csv-with-ids/`), pour la propriété `banId`. Fichiers deux fois plus gros, index de 902 Mo au lieu de 444. |
 | `--no-lieux-dits` | `BAN_NO_LIEUX_DITS` | Sans les lieux-dits. |
 | `--no-communes` | `BAN_NO_COMMUNES` | Sans `communes.json`, donc sans population ni code postal officiel des communes. |
 | `--prebuilt` | `BAN_PREBUILT` | Prend l'[index déjà construit](#prendre-lindex-déjà-construit) au lieu de télécharger la BAN et de le construire. |
+| `--history` | `BAN_HISTORY` | Tient aussi l'[historique des adresses](HISTORIQUE.md) et des lieux-dits disparus, et l'indexe. Pour `check` et `update` : `download` ne prend pas les publications archivées. |
+| `--history-dir` | `BAN_HISTORY_DIR` | Dossier de l'historique (`data/historique`). |
 | `--dir` | `BAN_DATA_DIR` | Dossier de téléchargement (`data/ban`). |
 | `-o` (`update`) | `BAN_INDEX` | Fichier d'index. |
 
@@ -168,6 +174,7 @@ Pour un miroir, ou d'autres fichiers :
 | `--url a.csv.gz,b.csv.gz` | `BAN_URLS` | Donne directement les fichiers de la BAN. |
 | `--add-url` | `BAN_ADD_URLS` | Ajoute des fichiers. |
 | `--communes-url` | `BAN_COMMUNES_URL` | Adresse de `communes.json`. |
+| `--archive-url` | `BAN_ARCHIVE_URL` | Remplace le dossier des publications archivées de la BAN (avec `--history`). |
 | `--prebuilt-url` | `BAN_PREBUILT_URL` | Remplace le dossier des index déjà construits (avec `--prebuilt`). |
 
 Avec `--base-url` ou `--url`, `communes.json` n'est pris que si

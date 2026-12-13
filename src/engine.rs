@@ -265,9 +265,9 @@ impl LiveIndex {
     /// remplacé, bascule dessus ([`reload`](Self::reload)). Après un
     /// échec, il réessaie au bout d'une heure (ou de `every` si c'est moins).
     /// `log` reçoit les messages à afficher. La construction de l'index se
-    /// fait dans ce processus, en parallèle du service : pour la France
-    /// entière, 40 s et 3,6 Go de mémoire en pointe (≈ 1 min et 4,5 Go avec
-    /// les identifiants BAN), rendus ensuite. Un index déjà construit
+    /// fait dans ce processus, en parallèle du service : il lui faut, le
+    /// temps de la construction, la mémoire qu'elle demande, rendue ensuite
+    /// (mesures dans `docs/DOCKER.md`). Un index déjà construit
     /// ([`Source::prebuilt`](crate::source::Source::prebuilt)) est seulement
     /// téléchargé et décompressé.
     pub fn spawn_updater(

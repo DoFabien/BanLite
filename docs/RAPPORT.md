@@ -1,6 +1,37 @@
-# Géocodeur BAN en Rust : conception et comparaison avec addok
+# BanLite : conception et comparaison avec addok
 
-*Rapport du 11 décembre 2026. Données : BAN du 10–11 décembre 2026.*
+*Rapport du 11 décembre 2026, complété le 12 pour l'historique des adresses
+(2.6 et 4.4). Données : BAN du 10–11 décembre 2026.*
+
+Ce rapport explique comment BanLite est conçu, comment il a été mesuré face
+à addok et ce qui a été essayé pour l'accélérer. Pour s'en servir, voir le
+[README](../README.md) et [UTILISATION.md](UTILISATION.md) ; pour les seuls
+résultats, [BENCHMARK.md](BENCHMARK.md).
+
+- [1. Résumé](#1-résumé)
+- [2. Architecture](#2-architecture)
+  - [2.1 Format d'index : colonnaire, mmap, sans désérialisation](#21-format-dindex--colonnaire-mmap-sans-désérialisation)
+  - [2.2 Normalisation](#22-normalisation)
+  - [2.3 Géocodage direct](#23-géocodage-direct)
+  - [2.4 Points d'adresse et géocodage inverse](#24-points-dadresse-et-géocodage-inverse)
+  - [2.5 API](#25-api)
+  - [2.6 Historique des adresses disparues](#26-historique-des-adresses-disparues)
+- [3. Méthodologie](#3-méthodologie)
+  - [3.1 Environnement](#31-environnement)
+  - [3.2 Corpus](#32-corpus)
+  - [3.3 Installation addok de bout en bout](#33-installation-addok-de-bout-en-bout)
+- [4. Qualité](#4-qualité)
+  - [4.1 Corpus synthétique](#41-corpus-synthétique)
+  - [4.2 Adresses réelles (DVF)](#42-adresses-réelles-dvf)
+  - [4.3 Relecture : saisie, mots répétés, lieux-dits](#43-relecture--saisie-mots-répétés-lieux-dits)
+  - [4.4 Avec l'historique des adresses disparues](#44-avec-lhistorique-des-adresses-disparues)
+- [5. Efficacité](#5-efficacité)
+  - [5.1 Débit et latence sous charge](#51-débit-et-latence-sous-charge)
+  - [5.2 Ressources](#52-ressources)
+- [6. Démarche d'optimisation](#6-démarche-doptimisation)
+- [7. Limites et suites possibles](#7-limites-et-suites-possibles)
+- [8. Reproduire](#8-reproduire)
+- [9. Références](#9-références)
 
 ## 1. Résumé
 
@@ -29,7 +60,7 @@ vérifié par une reconstruction complète depuis l'export officiel (3.3).
 Le moteur fait mieux qu'addok en qualité sur les deux corpus, et l'écart est
 large sur les requêtes difficiles :
 
-| Jeu | Nous | addok |
+| Jeu | BanLite | addok |
 |---|---:|---:|
 | Proximité, sans commune, départagée par le point | 98,7 % | 73,0 % |
 | Nom de commune seul | 97,4 % | 86,2 % |
@@ -646,7 +677,7 @@ que les noms ne soient découpés qu'une seule fois).
 
 ### 4.1 Corpus synthétique
 
-| Jeu | n | **Nous** | addok |
+| Jeu | n | **BanLite** | addok |
 |---|---:|---:|---:|
 | complete | 5 224 | **99,85 %** | 99,12 % |
 | postale | 5 224 | **99,85 %** | 98,99 % |
@@ -685,7 +716,7 @@ Ce que montrent les écarts :
 
 ### 4.2 Adresses réelles (DVF)
 
-| Seuil | **Nous** | addok |
+| Seuil | **BanLite** | addok |
 |---|---:|---:|
 | < 50 m | **75,55 %** | 73,64 % |
 | < 100 m | **83,87 %** | 82,27 % |
@@ -886,7 +917,7 @@ après 3 s de chauffe, sur le mélange des 13 jeux, avec `limit=1`.
 
 ### 5.1 Débit et latence sous charge
 
-| Connexions | **Nous** req/s | p50 | p99 | addok (12 workers) req/s | p50 | p99 |
+| Connexions | **BanLite** req/s | p50 | p99 | addok (12 workers) req/s | p50 | p99 |
 |---:|---:|---:|---:|---:|---:|---:|
 | 1 | **4 422** | 0,15 ms | 1,3 ms | 250 | 2,1 ms | 34 ms |
 | 4 | **13 548** | 0,21 ms | 1,6 ms | 764 | 2,5 ms | 44 ms |
@@ -902,7 +933,7 @@ le maximum d'addok sur toute la machine.
 
 Par type de requête (16 connexions ; addok à 24 workers) :
 
-| Requêtes | **Nous** | addok | Rapport |
+| Requêtes | **BanLite** | addok | Rapport |
 |---|---:|---:|---:|
 | Inverse | **166 000 req/s**, p50 0,09 ms, p99 0,23 ms | 4 480 req/s, p50 3,2 ms, p99 9,2 ms | ×37 |
 | Adresse complète | **32 800 req/s**, p50 0,39 ms, p99 1,5 ms | 3 350 req/s, p50 4,1 ms, p99 22 ms | ×10 |
@@ -911,7 +942,7 @@ Par type de requête (16 connexions ; addok à 24 workers) :
 Latence par jeu, mesurée pendant l'évaluation de qualité (nous : 8 connexions ;
 addok : 12) :
 
-| Jeu | Nous p50 | Nous p99 | addok p50 | addok p99 |
+| Jeu | BanLite p50 | BanLite p99 | addok p50 | addok p99 |
 |---|---:|---:|---:|---:|
 | complete | 0,24 ms | 0,7 ms | 2,9 ms | 49 ms |
 | dgfip | 0,23 ms | 0,8 ms | 3,2 ms | 55 ms |
@@ -968,7 +999,7 @@ perdent des réponses, ralentissent, ou gagnent moins de 2 %.
 
 ### 5.2 Ressources
 
-| | **Nous** | addok |
+| | **BanLite** | addok |
 |---|---|---|
 | Mémoire résidente en service | 11 Mo au repos. Sous charge, ≈ 430 Mo : **≈ 58 Mo propres au processus** et ≈ 370 Mo de pages de l'index projeté (sur 444 Mo, le reste n'est jamais lu). Ces pages sont du cache disque partagé et récupérable par le noyau : avec moins de mémoire, le service continue, plus lentement (tableau ci-dessous) | Redis **5,1 Go** (`used_memory` : tout l'index en RAM, obligatoire) + 12 workers Python à ≈ 54 Mo (480 à 880 Mo) |
 | Disque | index 444 Mo (902 Mo avec les identifiants BAN), binaire 8 Mo (dépend seulement de la glibc et de libgcc_s) | `addok.db` 2,45 Go + `dump.rdb` 834 Mo, soit 3,3 Go, identifiants BAN compris. Images Docker : 1,6 Go (148 Mo pour la nôtre) |
@@ -1453,7 +1484,7 @@ HTTP.
   choix entre des milliers de complétions reste une heuristique (fréquence,
   importance, proximité). Comparaison sur quelques requêtes :
 
-  | Saisie | Nous | addok |
+  | Saisie | BanLite | addok |
   |---|---|---|
   | rue de la r | Rue de la Roche, Poitiers | La Rue, La Hague |
   | rue de la re | Rue de la République, Dunkerque | Rue de la République, Sainte-Marie-de-Ré |
@@ -1466,7 +1497,7 @@ HTTP.
   (`bench/scripts/short_prefix.py`) : requêtes du jeu proximite (numéro et
   voie, sans commune) dont le dernier mot est tronqué, une sur cinq :
 
-  | Dernier mot | Nous, sans point | Nous, avec point | addok, sans point | addok, avec point |
+  | Dernier mot | BanLite, sans point | BanLite, avec point | addok, sans point | addok, avec point |
   |---|---:|---:|---:|---:|
   | 2 lettres (1 042 requêtes) | **21,0 %** | **72,0 %** | 5,5 % | 6,3 % |
   | 3 lettres (1 015) | **28,3 %** | **84,2 %** | 22,5 % | 29,7 % |
@@ -1544,8 +1575,8 @@ target/release/banlite build -o data/france.bin adresses-with-ids-france.csv.gz 
   lieux-dits-with-ids-beta-france.csv.gz communes.json
 target/release/banlite serve data/france.bin --addr 127.0.0.1:7979
 # … ou avec l'historique des adresses et des lieux-dits disparus (2.6,
-# 4.4) : 178 publications, ≈ 139 Go téléchargés en 6 h 30, puis l'index
-# (662 Mo)
+# 4.4) : 178 publications, ≈ 138 Go en 6 heures pour les adresses, ≈ 1 Go
+# en une demi-heure pour les lieux-dits, puis l'index (662 Mo)
 target/release/banlite history --dir data/historique
 target/release/banlite build -o data/france-historique.bin adresses-france.csv.gz \
   lieux-dits-beta-france.csv.gz communes.json data/historique/historique.csv.gz \

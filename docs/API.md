@@ -3,8 +3,8 @@
 `banlite serve` sert l'API d'addok telle que la publie l'API Adresse
 (adresse.data.gouv.fr) : mêmes points d'entrée, mêmes paramètres, mêmes
 réponses GeoJSON, mêmes erreurs. Un client d'addok fonctionne sans
-changement. Les rares écarts sont listés dans
-[RAPPORT.md, section 2.5](RAPPORT.md#25-api). S'y ajoute, pour un index
+changement. Les rares écarts sont listés
+[plus bas](#différences-avec-addok). S'y ajoute, pour un index
 construit avec l'historique des adresses, ce qu'addok n'a pas : le paramètre
 `history` et la propriété `last_published`
 ([adresses disparues](#adresses-disparues)).
@@ -173,6 +173,13 @@ $ curl 'http://127.0.0.1:7979/search?q=paris&type=municipality&limit=1'
 }
 ```
 
+Aucun résultat n'est pas une erreur : `features` est vide.
+
+```console
+$ curl 'http://127.0.0.1:7979/search?q=zzzzqqqq'
+{"type":"FeatureCollection","version":"draft","features":[],"attribution":"BAN","licence":"ETALAB-2.0","query":"zzzzqqqq","limit":5}
+```
+
 ### Adresses disparues
 
 Un index construit avec l'historique des adresses (`banlite update
@@ -256,13 +263,6 @@ l'ancien nom mène à la voie actuelle, sous son nom actuel et sans
 garde que ce qui a disparu, ne la donne pas. Sur un index sans historique,
 `include` et `exclude` reviennent au même et `only` ne trouve rien.
 `/reverse` ne connaît que les adresses actuelles.
-
-Aucun résultat n'est pas une erreur : `features` est vide.
-
-```console
-$ curl 'http://127.0.0.1:7979/search?q=zzzzqqqq'
-{"type":"FeatureCollection","version":"draft","features":[],"attribution":"BAN","licence":"ETALAB-2.0","query":"zzzzqqqq","limit":5}
-```
 
 ## GET /reverse
 
@@ -516,6 +516,37 @@ access-control-allow-origin: *
 access-control-allow-headers: X-Requested-With
 content-length: 0
 ```
+
+## Différences avec addok
+
+Pour qui remplace addok, ou l'API Adresse, par BanLite :
+
+- **Scores.** Ils ne sont pas comparables à ceux d'addok. Un seuil
+  d'acceptation réglé pour addok (0,8 le plus souvent) est à recalibrer sur
+  vos propres adresses.
+- **Classement.** Les deux moteurs ne donnent pas toujours le même premier
+  résultat : voir [BENCHMARK.md](BENCHMARK.md#qualité-des-réponses).
+- **Inverse sans `type`.** Toujours un numéro. addok peut préférer la voie
+  quand son centre est plus proche que tous ses numéros.
+- **Inverse d'une voie ou d'une commune.** Celle du point d'adresse le plus
+  proche. addok cherche dans une grille de 3 × 3 cellules d'environ 150 m,
+  et ne trouve souvent aucune commune.
+- **Position d'une commune.** L'export addok la tient d'une source
+  extérieure à la BAN : elle diffère.
+- **Code postal.** Chaque adresse a le sien, là où addok n'en a qu'un par
+  voie. Une commune filtrée sur un code postal donne ce code, et non le
+  premier de sa liste officielle.
+- **Index de l'IGN** (`index=poi`, `parcel`). Non repris.
+- **`HEAD`.** Accepté.
+- **Fichiers CSV.** Un encodage inconnu est une erreur 400, et non 500. Les
+  fins de ligne Windows et celles des anciens Mac sont toujours lues comme
+  des fins de ligne, là où addok-csv 1.0.1 s'y trompe parfois. `with_bom`
+  avec `utf-8-sig` n'écrit qu'un BOM, et non deux.
+- **En plus.** Le paramètre `history` et la propriété `last_published`
+  ([adresses disparues](#adresses-disparues)).
+
+La comparaison réponse par réponse, et le détail de chaque écart, sont dans
+le [rapport, section 2.5](RAPPORT.md#25-api).
 
 ## Erreurs
 

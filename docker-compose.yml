@@ -18,8 +18,8 @@ services:
       # 1 : cherche une nouvelle version de la BAN à chaque démarrage.
       BAN_UPDATE_ON_START: ${BAN_UPDATE_ON_START:-0}
       # Cherche une nouvelle version de la BAN tous les N jours, et sert le
-      # nouvel index sans interruption (0 : jamais ; 3,7 Go de mémoire en
-      # pointe pendant une reconstruction de la France entière).
+      # nouvel index sans interruption (0 : jamais). L'index est reconstruit
+      # dans le conteneur, à côté du service : voir docs/DOCKER.md.
       BAN_UPDATE_EVERY_DAYS: ${BAN_UPDATE_EVERY_DAYS:-0}
       # Libère la mémoire de l'index après N heures sans requête ; la requête
       # suivante le rouvre (≈ 0,1 s). 0 : jamais.

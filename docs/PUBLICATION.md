@@ -29,8 +29,9 @@ veut en tenir un miroir.
 | `SHA256SUMS` | | Empreintes des fichiers publiés. |
 
 `v4` est la version du format d'index. Les index sont compressés en gzip.
-Aucun index n'est publié avec les identifiants BAN (710 Mo pour peu
-d'usages) ni pour des départements : `update` les construit.
+Aucun index n'est publié avec les identifiants BAN (710 Mo une fois
+compressé, pour peu d'usages) ni pour des départements : `update` les
+construit.
 
 Vérifier un téléchargement fait à la main :
 

@@ -1,14 +1,17 @@
+<h1>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/logo/banlite-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/logo/banlite-light.svg">
   <img alt="BanLite" src="assets/logo/banlite-light.svg" height="56">
 </picture>
+</h1>
 
 Géocodeur et géocodeur inverse pour la Base Adresse Nationale (BAN), en
 Rust. Un binaire et un fichier d'index, sans Redis ni base de données.
 
-- **Compatible avec l'API d'addok** : `/search`, `/reverse`,
-  `/search/csv` et `/reverse/csv`.
+- **Compatible avec l'API d'addok**, celle de l'API Adresse
+  (adresse.data.gouv.fr) : `/search`, `/reverse`, `/search/csv` et
+  `/reverse/csv`.
 - **Autonome** : il télécharge la BAN, construit l'index France en 33 s et
   le tient à jour sans interrompre le service.
 - **Léger** : un index de 444 Mo, ≈ 60 Mo de mémoire propre, prêt en 75 ms.
@@ -20,27 +23,45 @@ Rust. Un binaire et un fichier d'index, sans Redis ni base de données.
 Avec Docker :
 
 ```bash
+git clone https://github.com/DoFabien/banlite && cd banlite
 docker compose up -d
-curl 'http://127.0.0.1:7979/search?q=8+bd+du+port+amiens'
+docker compose logs -f    # prêt à « à l'écoute sur http://0.0.0.0:7979 »
+curl 'http://127.0.0.1:7979/search?q=8+bd+du+port+amiens&limit=1'
 ```
 
-Le premier démarrage télécharge la BAN (≈ 1 Go) et construit l'index. Avec
-`BAN_PREBUILT=1` (`--prebuilt` en ligne de commande), il prend à la place
-l'index déjà construit, publié chaque semaine : ≈ 260 Mo, sans construction.
+```json
+"geometry": { "type": "Point", "coordinates": [2.2901, 49.897447] },
+"properties": {
+  "label": "8 Boulevard du Port 80000 Amiens",
+  "score": 0.9435389,
+  "id": "80021_6590_00008",
+  "type": "housenumber",
+  "...": "..."
+}
+```
 
-Sans Docker :
+Le premier démarrage compile l'image, télécharge la BAN (≈ 1 Go) et
+construit l'index, avec 3,3 Go de mémoire en pointe. Pour prendre à la
+place l'index déjà construit, publié chaque semaine (≈ 260 Mo, sans
+construction) :
 
 ```bash
-cargo build --release
-target/release/banlite update -o data/france.bin    # télécharge la BAN, construit l'index
-target/release/banlite serve data/france.bin        # API sur http://127.0.0.1:7979
+BAN_PREBUILT=1 docker compose up -d
+```
+
+Sans Docker, avec Rust 1.88 ou plus récent :
+
+```bash
+cargo install banlite
+banlite update -o data/france.bin    # télécharge la BAN, construit l'index (--prebuilt : le prend déjà construit)
+banlite serve data/france.bin        # API sur http://127.0.0.1:7979
 ```
 
 En ligne de commande, sans serveur :
 
 ```bash
-target/release/banlite search data/france.bin "36 rue du temple 75004 paris"
-target/release/banlite reverse data/france.bin --lat 48.8606 --lon 2.3580
+banlite search data/france.bin "36 rue du temple 75004 paris"
+banlite reverse data/france.bin --lat 48.8606 --lon 2.3580
 ```
 
 ## Face à addok
@@ -64,9 +85,13 @@ Tous les résultats, les conditions de mesure et de quoi les reproduire :
 
 La BAN ne publie que les adresses du jour : une rue renommée ou un numéro
 supprimé, et l'adresse ne se géocode plus. Avec `--history`, BanLite rejoue
-les publications archivées depuis juillet 2019 et rend à l'index
-7,4 millions d'adresses disparues, 256 000 lieux-dits et les anciens noms
-de 250 000 voies.
+les publications archivées depuis juillet 2019 : 7,4 millions d'adresses et
+256 000 lieux-dits en ont disparu. Il en remet 4,7 millions et 178 000
+dans l'index, et rend leur ancien nom à 250 000 voies.
+
+```bash
+banlite update -o data/france.bin --prebuilt --history    # ≈ 360 Mo, rien à construire
+```
 
 | Réponse à moins de 100 m | Sans historique | Avec |
 |---|---:|---:|

@@ -78,9 +78,8 @@ struct SourceArgs {
     /// csv/), pour la propriété banId.
     ///
     /// Fichiers deux fois plus gros (France entière : ≈ 1,9 Go au lieu de
-    /// ≈ 1 Go), index de 902 Mo au lieu de 444, construction en 50 s et
-    /// 4,2 Go de mémoire en pointe au lieu de 33 s et 3,3 Go. Variable :
-    /// BAN_WITH_IDS=1.
+    /// ≈ 1 Go), index de 902 Mo au lieu de 444, construction plus longue et
+    /// plus gourmande en mémoire (voir update). Variable : BAN_WITH_IDS=1.
     #[arg(long, env = "BAN_WITH_IDS", value_parser = boolean)]
     with_ids: bool,
     /// France entière (france) ou départements (46, 2A, 971…), séparés par
@@ -133,7 +132,7 @@ struct SourceArgs {
     /// lieu de télécharger la BAN et de construire l'index.
     ///
     /// France entière : ≈ 260 Mo à télécharger au lieu de ≈ 1 Go, et aucune
-    /// construction (ni ses 3,3 Go de mémoire). Avec --history, l'index qui
+    /// construction, ni la mémoire qu'elle demande. Avec --history, l'index qui
     /// a les adresses disparues, sans parcourir les publications archivées.
     /// Aucun index n'est publié avec les identifiants BAN (--with-ids), ni
     /// pour des départements (--area). Un index est publié pour un format
