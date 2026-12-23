@@ -8,15 +8,47 @@
 
 Géocodeur et géocodeur inverse pour la Base Adresse Nationale (BAN), en
 Rust. Un binaire et un fichier d'index, sans Redis ni base de données.
+Avec son historique, il géocode aussi les adresses historiques qui
+n'existent plus (rues renommées, numéros supprimés, etc.).
 
+- **Plus juste et 35 fois plus rapide qu'addok**, le géocodeur officiel de
+  la BAN : 99,45 % de bonnes réponses contre 94,36 %, 54 300 req/s contre
+  1 550 ([mesures](#face-à-addok)).
+- **Les adresses disparues, en option** : sept ans de publications de la
+  BAN rejouées, et 96,70 % des adresses disparues retrouvées, contre
+  60,79 % sans ([détails](#adresses-disparues)).
 - **Compatible avec l'API d'addok**, celle de l'API Adresse
   (adresse.data.gouv.fr) : `/search`, `/reverse`, `/search/csv` et
   `/reverse/csv`.
 - **Autonome** : il télécharge la BAN, construit l'index France en 33 s et
   le tient à jour sans interrompre le service.
 - **Léger** : un index de 444 Mo, ≈ 60 Mo de mémoire propre, prêt en 75 ms.
-- **Les adresses disparues, en option** : sept ans de publications de la
-  BAN, pour géocoder aussi les adresses qu'elle ne publie plus.
+
+## Démo
+
+Une démo tourne sur une toute petite machine, une VM Oracle Cloud
+« Always Free » à 2 cœurs ARM, et y sert 2 700 req/s :
+
+```bash
+curl 'https://banlite.dogeo.fr/search?q=8+bd+du+port+amiens&limit=1'
+```
+
+## Face à addok
+
+Mesuré face à l'installation officielle de la BAN (image `etalab/addok`,
+Redis, bundle France), sur la même machine :
+
+| | BanLite | addok |
+|---|---:|---:|
+| Bonne réponse, corpus synthétique (67 367 requêtes) | **99,45 %** | 94,36 % |
+| Réponse à moins de 100 m, adresses réelles DVF (25 779) | **83,87 %** | 82,27 % |
+| Débit maximal | **54 300 req/s** | 1 550 req/s |
+| Latence médiane / p99 (16 connexions) | **0,28 / 2,1 ms** | 6,1 / 74 ms |
+| Mémoire en service | **≈ 430 Mo**, dont 370 de cache disque récupérable | 5,6 à 6,0 Go |
+| Démarrage | **75 ms** | 13,3 s |
+
+Tous les résultats, les conditions de mesure et de quoi les reproduire :
+[docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Démarrage rapide
 
@@ -63,23 +95,6 @@ En ligne de commande, sans serveur :
 banlite search data/france.bin "36 rue du temple 75004 paris"
 banlite reverse data/france.bin --lat 48.8606 --lon 2.3580
 ```
-
-## Face à addok
-
-Mesuré face à l'installation officielle de la BAN (image `etalab/addok`,
-Redis, bundle France), sur la même machine :
-
-| | BanLite | addok |
-|---|---:|---:|
-| Bonne réponse, corpus synthétique (67 367 requêtes) | **99,45 %** | 94,36 % |
-| Réponse à moins de 100 m, adresses réelles DVF (25 779) | **83,87 %** | 82,27 % |
-| Débit maximal | **54 300 req/s** | 1 550 req/s |
-| Latence médiane / p99 (16 connexions) | **0,28 / 2,1 ms** | 6,1 / 74 ms |
-| Mémoire en service | **≈ 430 Mo**, dont 370 de cache disque récupérable | 5,6 à 6,0 Go |
-| Démarrage | **75 ms** | 13,3 s |
-
-Tous les résultats, les conditions de mesure et de quoi les reproduire :
-[docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Adresses disparues
 
