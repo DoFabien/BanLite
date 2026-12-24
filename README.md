@@ -27,7 +27,8 @@ n'existent plus (rues renommées, numéros supprimés, etc.).
 ## Démo
 
 Une démo tourne sur une toute petite machine, une VM Oracle Cloud
-« Always Free » à 2 cœurs ARM, et y sert 2 700 req/s :
+« Always Free » à 2 cœurs ARM, et y sert 2 000 req/s, adresses
+disparues comprises :
 
 ```bash
 curl 'https://banlite.dogeo.fr/search?q=8+bd+du+port+amiens&limit=1'
